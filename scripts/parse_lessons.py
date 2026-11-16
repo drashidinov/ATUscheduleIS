@@ -170,34 +170,45 @@ for d in data:
         "discipline": discipline,
     })
 
-# Labs run 2 real academic hours: 50 min + a break + another 50 min. The source
-# spreadsheet only captures the first 50-min slot per row. Breaks between slots are
-# normally 15 min, except after the slot ending at 11:30, which is a 30-min long recess.
-LONG_BREAK_END_MIN = 11*60 + 30  # 11:30
-LONG_BREAK_MIN = 30
-NORMAL_BREAK_MIN = 15
+# ---- New bell grid (from Nov 2026): 50-min slots. A lab occupies two consecutive slots. ----
+SLOTS = ["08:30","09:35","10:40","12:00","13:05","14:10","15:10","16:10","17:10","18:10","19:10","20:10","21:10"]
+SLOT_MIN = [int(x[:2])*60+int(x[3:]) for x in SLOTS]
+SLOT_LEN = 50
+def fmt(m): return f"{m//60:02d}:{m%60:02d}"
 
-def lab_true_end(start_min, original_end_min):
-    slot_len = original_end_min - start_min  # usually 50 (sometimes 45 on other grids)
-    break_min = LONG_BREAK_MIN if original_end_min == LONG_BREAK_END_MIN else NORMAL_BREAK_MIN
-    return start_min + slot_len*2 + break_min
+def snap_start(m):
+    """Snap a legacy start (15:15, 16:20, 17:25, 18:30, 20:30...) to the nearest grid slot."""
+    return min(SLOT_MIN, key=lambda s: abs(s-m))
 
-by_room_day = {}
-for p in parsed:
-    by_room_day.setdefault((p["room"], p["day"]), []).append(p)
+def set_time(item, start_min, end_min):
+    item["startMin"], item["endMin"] = start_min, end_min
+    item["start"], item["end"] = fmt(start_min), fmt(end_min)
 
-for key, items in by_room_day.items():
-    items.sort(key=lambda x: x["startMin"])
-    for i, item in enumerate(items):
-        if item["type"] != "Лабораторная":
-            continue
-        original_end = item["endMin"]
-        target_end = lab_true_end(item["startMin"], original_end)
-        if i + 1 < len(items):
-            target_end = min(target_end, items[i+1]["startMin"])
-        target_end = max(target_end, original_end)  # never shrink below what was captured
-        item["endMin"] = target_end
-        item["end"] = f"{target_end//60:02d}:{target_end%60:02d}"
+for item in parsed:
+    s0 = snap_start(item["startMin"])
+    set_time(item, s0, s0 + SLOT_LEN)
+
+# Manual schedule changes that are not yet in the Excel files: data/overrides.json
+ov_path = REPO_ROOT / "data" / "overrides.json"
+overrides = json.load(open(ov_path, encoding="utf-8")) if ov_path.exists() else []
+for o in overrides:
+    hit = [p for p in parsed if normalize(o["teacher"]).lower() in normalize(p["teacher"]).lower()
+           and p["day"] == o["day"] and p["type"] == o["type"]
+           and normalize(o["discipline"]).lower() in normalize(p["discipline"]).lower()
+           and (not o.get("group") or normalize(o["group"]).lower() in normalize(p["group"]).lower())]
+    if not hit:
+        print(f"WARNING: override matched nothing: {o}", file=sys.stderr)
+    for p in hit:
+        s0 = snap_start(int(o["start"][:2])*60+int(o["start"][3:]))
+        set_time(p, s0, s0 + SLOT_LEN)
+        if o.get("room"): p["room"] = o["room"]
+
+# Labs = two consecutive slots (end = start of next slot + 50 min)
+for item in parsed:
+    if item["type"] == "Лабораторная":
+        i = SLOT_MIN.index(item["startMin"])
+        if i + 1 < len(SLOT_MIN):
+            set_time(item, item["startMin"], SLOT_MIN[i+1] + SLOT_LEN)
 
 json.dump(parsed, open(REPO_ROOT / "data" / "parsed_lessons.json","w",encoding="utf-8"), ensure_ascii=False)
 print("parsed", len(parsed))
