@@ -12,13 +12,14 @@ DIST = ROOT / "dist"
 def main():
     html = (SRC / "board.html").read_text(encoding="utf-8")
     data_js = (SRC / "lessons_data.js").read_text(encoding="utf-8")
+    exams_js = (SRC / "exams_data.js").read_text(encoding="utf-8")
     script_js = (SRC / "script.js").read_text(encoding="utf-8")
 
     placeholder = '<script src="lessons_data.js"></script>\n<script>\nPLACEHOLDER_SCRIPT\n</script>'
     if placeholder not in html:
         raise SystemExit("board.html placeholder not found — did src/board.html change shape?")
 
-    html = html.replace(placeholder, "<script>\n" + data_js + "\n" + script_js + "\n</script>")
+    html = html.replace(placeholder, "<script>\n" + data_js + "\n" + exams_js + "\n" + script_js + "\n</script>")
 
     DIST.mkdir(exist_ok=True)
     out = DIST / "kafedra-is-board.html"

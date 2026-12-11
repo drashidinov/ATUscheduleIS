@@ -23,6 +23,7 @@ let teacherFilter = "";
 let groupFilter = "";
 let roomFilter = "";
 let swapOrder = false;
+let activeTab = "lessons";
 
 function loadPrefs(){
   try{
@@ -35,13 +36,14 @@ function loadPrefs(){
     if(typeof p.roomFilter === "string") roomFilter = p.roomFilter;
     if(typeof p.groupFilter === "string") groupFilter = p.groupFilter;
     if(typeof p.swapOrder === "boolean") swapOrder = p.swapOrder;
+    if(p.activeTab === "exams" || p.activeTab === "lessons") activeTab = p.activeTab;
   } catch(e){ /* localStorage unavailable (e.g. sandboxed preview) — fall back to defaults */ }
 }
 
 function savePrefs(){
   try{
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      tz: selectedTz, windowMode, teacherFilter, roomFilter, groupFilter, swapOrder
+      tz: selectedTz, windowMode, teacherFilter, roomFilter, groupFilter, swapOrder, activeTab
     }));
   } catch(e){ /* ignore — persistence is a nice-to-have, not required */ }
   updateControlsToggleState();
@@ -568,8 +570,61 @@ document.addEventListener("keydown", (e)=>{
   }
 });
 
+function todayISO(){
+  const now = new Date();
+  let d, utc;
+  if(selectedTz === "local"){ d = now; utc = false; }
+  else { d = new Date(now.getTime() + (TZ_OFFSETS[selectedTz] !== undefined ? TZ_OFFSETS[selectedTz] : 5)*3600000); utc = true; }
+  const p = partsFromDate(d, utc);
+  return p.year + "-" + pad(p.month+1) + "-" + pad(p.day);
+}
+
+function renderExams(){
+  const wrap = document.getElementById("examwrap");
+  const today = todayISO();
+  const byDate = {};
+  EXAMS.forEach(e => (byDate[e.date] = byDate[e.date] || []).push(e));
+  const dates = Object.keys(byDate).sort();
+  const upcoming = dates.filter(d => d >= today);
+  const total = EXAMS.length;
+  let h = '<div class="examhead"><span><b>Рашидинов Д.Р.</b> · экзаменационная сессия · всего экзаменов: <b>' + total + '</b></span>';
+  if(upcoming.length){
+    const n = Math.round((new Date(upcoming[0]+"T00:00:00Z") - new Date(today+"T00:00:00Z"))/86400000);
+    h += '<span>' + (n === 0 ? "Ближайший экзамен — <b>сегодня</b>" : "До ближайшего экзамена: <b>" + n + " дн.</b>") + '</span>';
+  } else h += '<span>Сессия завершена</span>';
+  h += '</div>';
+  if(!dates.length) h += '<div class="summary">Нет данных по экзаменам.</div>';
+  dates.forEach(date => {
+    const items = byDate[date].slice().sort((a,b)=>a.start.localeCompare(b.start));
+    const cls = date === today ? " today" : (date < today ? " past" : "");
+    const [y,m,dd] = date.split("-").map(Number);
+    h += '<div class="examday' + cls + '"><div class="examdayhead"><span>' + dd + " " + MONTHS_RU[m-1] + " · " + escapeHtml(items[0].day) + '</span>' + (date === today ? '<span class="tag">сегодня</span>' : '') + '</div>';
+    items.forEach(e => {
+      const where = e.online ? '<span class="online">онлайн-экзамен</span>' : escapeHtml((e.building ? e.building + ", " : "") + "ауд. " + e.room);
+      h += '<div class="examrow"><span class="t">' + e.start + "–" + e.end + '</span><span class="d">' + escapeHtml(e.discipline) + '</span><span class="g">' + escapeHtml(e.group) + '</span><span class="r">' + where + '</span></div>';
+    });
+    h += '</div>';
+  });
+  wrap.innerHTML = h;
+}
+
+function applyTab(){
+  const ex = activeTab === "exams";
+  ["controlsToggle","controlsPanel","summary","boardwrap"].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.style.display = ex ? "none" : "";
+  });
+  document.getElementById("examwrap").style.display = ex ? "block" : "none";
+  document.querySelectorAll(".tabbtn").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+  if(ex){ hideDetailPopup(); renderExams(); } else { updateControlsToggleState(); render(); }
+}
+document.querySelectorAll(".tabbtn").forEach(b => b.addEventListener("click", ()=>{
+  activeTab = b.dataset.tab; savePrefs(); applyTab();
+}));
+
 render();
-setInterval(render, REFRESH_MS);
+applyTab();
+setInterval(()=>{ if(activeTab === "exams") renderExams(); else render(); }, REFRESH_MS);
 setInterval(()=>{
   const z = getZoned(selectedTz);
   const c = document.getElementById("clock");

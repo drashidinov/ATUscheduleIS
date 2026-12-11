@@ -242,6 +242,27 @@
     width:100%; background:var(--row); border:1px solid var(--grid-line); color:var(--text);
     font-family:'JetBrains Mono',monospace; font-size:13px; padding:6px 8px; border-radius:6px; cursor:pointer;
   }
+
+  .tabs{display:flex; gap:6px; margin:0 0 14px;}
+  .tabbtn{
+    background:var(--panel); border:1px solid var(--grid-line); color:var(--text-dim);
+    font-family:'Inter',sans-serif; font-size:14px; font-weight:600; padding:8px 16px; border-radius:8px; cursor:pointer;
+  }
+  .tabbtn.active{background:var(--lecture-dim); border-color:var(--lecture); color:var(--text);}
+  #examwrap{display:none;}
+  .examhead{display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; color:var(--text-dim); font-size:14px;}
+  .examhead b{color:var(--text);}
+  .examday{margin-bottom:14px; border:1px solid var(--grid-line); border-radius:10px; overflow:hidden; background:var(--panel);}
+  .examday.today{border-color:var(--now);}
+  .examday.past{opacity:.5;}
+  .examdayhead{padding:8px 14px; background:var(--row); font-weight:600; display:flex; justify-content:space-between; gap:8px;}
+  .examdayhead .tag{color:var(--now); font-size:12px; font-weight:700; text-transform:uppercase;}
+  .examrow{display:grid; grid-template-columns:120px 1fr 200px 120px; gap:12px; padding:10px 14px; border-top:1px solid var(--grid-line); align-items:center; font-size:14px;}
+  .examrow .t{font-family:'JetBrains Mono',monospace; font-weight:500;}
+  .examrow .d{font-weight:500;}
+  .examrow .r{color:var(--text-dim);}
+  .examrow .online{color:var(--other); border:1px dashed var(--text-dim); border-radius:6px; padding:2px 8px; font-size:12px; justify-self:start;}
+  @media (max-width:700px){ .examrow{grid-template-columns:1fr 1fr;} .examrow .d{grid-column:1 / -1; order:-1;} body{padding:16px 12px 28px;} }
 </style>
 </head>
 <body>
@@ -269,6 +290,11 @@
       </select>
     </div>
   </div>
+</div>
+
+<div class="tabs" id="tabs">
+  <button class="tabbtn active" data-tab="lessons">Занятия</button>
+  <button class="tabbtn" data-tab="exams">Экзамены</button>
 </div>
 
 <button class="controlstoggle" id="controlsToggle" aria-expanded="false">
@@ -313,10 +339,12 @@
 
 <div id="boardwrap"></div>
 
+<div id="examwrap"></div>
+
 <div class="detailpopup" id="detailPopup"></div>
 
 <div class="pagefooter">
-  <span>Расписание · Кафедра ИС · v1.11.1</span>
+  <span>Расписание · Кафедра ИС · v1.12.0</span>
   <span>По всем вопросам и улучшениям — <a href="mailto:d.rashidinov@atu.edu.kz">d.rashidinov@atu.edu.kz</a></span>
 </div>
 
