@@ -100,3 +100,15 @@ python3 scripts/build_report.py
 - В логе каждого запуска: `PICKED <цель> <- '<имя файла>' (N sheets)`, `Rejected …`,
   `SKIPPED …` — сверяйте с ожидаемыми числами (1 курс ≈ 28, 2 курс ≈ 57, 3 курс ≈ 49,
   4 курс ≈ 42–43 листа).
+
+## Telegram-напоминания (GitHub Actions)
+
+`.github/workflows/notify.yml` каждые 5 минут запускает `scripts/notify.py`: сообщение за 60 и за 30 минут до начала занятия или экзамена (время Алматы, UTC+5). Одновременные занятия идут одним сообщением. В период экзаменов (даты из `data/exams.json`) обычные занятия не отправляются.
+
+Настройка:
+1. В Telegram создайте бота у @BotFather, получите токен. Напишите боту любое сообщение.
+2. Chat id: откройте `https://api.telegram.org/bot<TOKEN>/getUpdates`, возьмите `message.chat.id`.
+3. GitHub → Settings → Secrets and variables → Actions → New repository secret: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+4. Проверка: Actions → Telegram reminders → Run workflow. Локально: `python3 scripts/notify.py --dry-run --now "2026-12-15 10:10"`.
+
+Список преподавателей табло, отчёта и уведомлений — `data/config.json` → `publish_teachers` (пустой список = все).

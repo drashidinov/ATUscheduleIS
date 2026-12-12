@@ -210,5 +210,12 @@ for item in parsed:
         if i + 1 < len(SLOT_MIN):
             set_time(item, item["startMin"], SLOT_MIN[i+1] + SLOT_LEN)
 
+cfg_path = REPO_ROOT / "data" / "config.json"
+publish = json.load(open(cfg_path, encoding="utf-8")).get("publish_teachers", []) if cfg_path.exists() else []
+if publish:
+    before = len(parsed)
+    parsed = [p for p in parsed if p["teacher"] in publish]
+    print(f"publish filter: kept {len(parsed)} of {before} lessons for {publish}")
+
 json.dump(parsed, open(REPO_ROOT / "data" / "parsed_lessons.json","w",encoding="utf-8"), ensure_ascii=False)
 print("parsed", len(parsed))

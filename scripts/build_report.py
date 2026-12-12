@@ -6,13 +6,19 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
-from teachers import teachers
+from teachers import teachers as _all_teachers
+_cfg = REPO_ROOT / "data" / "config.json"
+_publish = json.load(open(_cfg, encoding="utf-8")).get("publish_teachers", []) if _cfg.exists() else []
+teachers = [t for t in _all_teachers if t in _publish] if _publish else list(_all_teachers)
+
 
 import openpyxl
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
 data = json.load(open(REPO_ROOT / "data" / "results.json", encoding="utf-8"))
+if _publish:
+    data = [d for d in data if d["Преподаватель"] in _publish]
 
 DAY_ORDER = {
     "Понедельник": 1, "Вторник": 2, "Среда": 3, "Четверг": 4,
