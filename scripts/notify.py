@@ -25,9 +25,7 @@ def events(now):
     today = now.date()
     day = DAYS[today.weekday()]
     out = []
-    exam_dates = [e["date"] for e in load("exams.json", [])]
-    in_session = bool(exam_dates) and min(exam_dates) <= str(today) <= max(exam_dates)
-    for l in ([] if in_session else load("parsed_lessons.json", [])):  # no regular classes during the exam session
+    for l in load("parsed_lessons.json", []):
         if l["day"] != day: continue
         h, m = map(int, l["start"].split(":"))
         start = datetime(today.year, today.month, today.day, h, m, tzinfo=TZ)
@@ -52,7 +50,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--now")
+    ap.add_argument("--test", action="store_true", help="send one test message and exit")
     a = ap.parse_args()
+    if a.test:
+        token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+        if not (token and chat):
+            sys.exit("ERROR: secrets TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are empty or missing")
+        send(token, chat, "✅ Тест: напоминания о занятиях подключены")
+        print("test message sent")
+        return
     now = datetime.strptime(a.now, "%Y-%m-%d %H:%M").replace(tzinfo=TZ) if a.now else datetime.now(TZ)
 
     state_path = ROOT / "data" / "notified.json"

@@ -3,7 +3,12 @@ name: Telegram reminders
 on:
   schedule:
     - cron: "*/5 * * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a test message to Telegram"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -26,7 +31,8 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 scripts/notify.py
+        run: |
+          if [ "${{ inputs.test }}" = "true" ]; then python3 scripts/notify.py --test; else python3 scripts/notify.py; fi
 
       - name: Save state
         run: |
